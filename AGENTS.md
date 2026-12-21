@@ -110,10 +110,16 @@ configures serve.
   running SignalK to proxy `/plugins` + `/admin`.
 - npm publish is **OIDC trusted-publishing** (`publish.yml`, `id-token: write`,
   `npm publish --provenance`, no NPM_TOKEN) — requires the package's trusted
-  publisher to be configured on npmjs.com (this repo + workflow). Push a `vX.Y.Z`
-  tag to release; keep the tag == `package.json` version. `public/` and `plugin/`
+  publisher to be configured on npmjs.com (this repo + workflow). `public/` and `plugin/`
   are gitignored but packed at publish time via `prepublishOnly: npm run build`
   and the `files` allowlist.
+- Releases are release-please: never bump `package.json`'s version by hand.
+  Squash-merge PRs with a Conventional Commit title (`feat` → minor, `fix` /
+  `perf` / `revert` / `build(deps)` → patch, `!` → major); release-please keeps
+  a `chore: release X.Y.Z` PR open, and merging it tags `vX.Y.Z`, creates the
+  GitHub Release and dispatches `publish.yml`, which refuses a tag that does not
+  match `package.json`. `label-by-title.yml` labels each PR from its title for
+  the notes (`.github/release.yml`). A `-beta.N` tag is still pushed by hand.
 - `imageTag: "auto"` resolves to `:latest` (see
   [src/config/image-tag.ts](src/config/image-tag.ts)), so a new
   `signalk-tailscale-server` release reaches boats — no plugin bump needed.
