@@ -37,15 +37,16 @@ jobs:
             exit 1
           fi
           VERSION=$(jq -r .version package.json)
-          if [ "$TAGGED" = "$VERSION" ]; then
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-          elif [[ "$TAGGED" == *-* ]]; then
-            # release-please bumps package.json only in its release PR, so a
-            # pre-release tag carries its version in the name alone.
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-          else
+          # release-please bumps package.json only in its release PR, so a
+          # pre-release tag may carry its version in the name alone.
+          if [ "$TAGGED" != "$VERSION" ] && [[ "$TAGGED" != *-* ]]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $VERSION - refusing to publish."
             exit 1
+          fi
+          if [[ "$TAGGED" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
   # release-please creates its own Release; only a hand-pushed tag needs one.
