@@ -39,11 +39,13 @@ jobs:
           VERSION=$(jq -r .version package.json)
           # release-please bumps package.json only in its release PR, so a
           # pre-release tag may carry its version in the name alone.
-          if [ "$TAGGED" != "$VERSION" ] && [[ "$TAGGED" != *-* ]]; then
+          # A hyphen after `+` is build metadata, not a pre-release.
+          RELEASE="${TAGGED%%+*}"
+          if [ "$TAGGED" != "$VERSION" ] && [[ "$RELEASE" != *-* ]]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $VERSION - refusing to publish."
             exit 1
           fi
-          if [[ "$TAGGED" == *-* ]]; then
+          if [[ "$RELEASE" == *-* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
