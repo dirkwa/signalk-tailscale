@@ -41,17 +41,25 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      actions: write
+    outputs:
+      tag: ${{ steps.release.outputs.release_created && steps.release.outputs.tag_name || '' }}
     steps:
       # No inputs: setting release-type here would ignore release-please-config.json.
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         id: release
 
-      # Tags pushed with GITHUB_TOKEN don't trigger tag workflows, so
-      # dispatch the publish explicitly at the new tag.
-      - name: Publish the release
-        if: ${{ steps.release.outputs.release_created }}
-        env:
+  # Tags pushed with GITHUB_TOKEN don't trigger tag workflows, so dispatch the
+  # publish explicitly at the new tag. A job of its own, because a rerun of
+  # release-please finds the release already made and reports none: "Re-run
+  # failed jobs" retries only this dispatch, with the tag the first run kept.
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.tag != '' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag_name }}
+          TAG: ${{ needs.release-please.outputs.tag }}
         run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
